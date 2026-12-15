@@ -1,0 +1,5 @@
+# Audio path and build path
+numpy>=1.26
+scipy>=1.11
+# Build path only: reads the clip transforms that Resolve stores compressed in an exported .drp
+zstandard>=0.22
