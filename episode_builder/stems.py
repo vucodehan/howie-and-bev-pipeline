@@ -267,16 +267,20 @@ def stems(ep):
             "null": {"stem_files_vs_master": null_files, "stem_files_vs_master_before_aac": null_pre}}
     (out_dir / "gain.json").write_text(json.dumps(gain, indent=1), encoding="utf-8")
     worst = max((r["residual_db"] for r in per_line if r["residual_db"] is not None), default=None)
+    doubtful = ["{} {} ({:.1f} dB)".format(c["sid"], c["version"], c["residual_db"])
+                for c in recon_lines if not c["reproduces_stem"]]
+    audio_ok = bool(null_files["pass"] and (worst is None or worst <= -20.0) and recon_db <= -40.0)
+    # the null test compares the stems with the master, so it cannot see a wrong take: that is a person's call
+    status = "failed" if not audio_ok else "needs review" if doubtful else "pass"
     rep = {"stems_from": ep.rel(d), "kept_as_is": bool(as_is), "tries": tries, "lag_samples": k,
            "old_stem_gain": stem_gain_kind, "old_stem_gain_db": gain["old_stem_gain_db"],
            "old_stem_reconstruction_db": round(recon_db, 1), "recon_lines": recon_lines,
-           "takes_not_reproducing_stem": ["{} {} ({:.1f} dB)".format(c["sid"], c["version"], c["residual_db"])
-                                          for c in recon_lines if not c["reproduces_stem"]],
+           "takes_not_reproducing_stem": doubtful,
            "master_gain_on_dialogue_db": gain["master_gain_on_dialogue_db"],
            "loudnorm": gain["loudnorm"], "written": {k2: ep.rel(f) for k2, f in written.items()},
            "lines": len(per_line), "worst_line_residual_db": worst, "null_files": null_files, "null_pre_aac": null_pre,
            "gain_json": ep.rel(out_dir / "gain.json"), "seconds": round(time.time() - t0, 1),
-           "pass": bool(null_files["pass"] and (worst is None or worst <= -20.0) and recon_db <= -40.0)}
+           "status": status, "pass": status == "pass"}
     ep.record("stems", rep)
     print(json.dumps({k2: v for k2, v in rep.items() if k2 not in ("tries", "recon_lines")}, indent=1))
     for t in tries:

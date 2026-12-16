@@ -8,6 +8,8 @@ from pathlib import Path
 # exit status when Resolve refuses to start a render, which a new process may get past
 RENDER_REFUSED = 3
 RENDER_TRIES = 3
+# exit status when the audio passes but a take does not match its line in the dialogue stem
+NEEDS_REVIEW = 4
 
 
 def _build_options(p):
@@ -50,8 +52,14 @@ def parser():
     return ap
 
 
+def review_note(ep):
+    return "NEEDS REVIEW: these takes do not match the dialogue stem: " + ", ".join(
+        ep.report()["stems"]["takes_not_reproducing_stem"])
+
+
 def full(ep, a):
-    """Each step in a new process: Resolve renders only after the building session has ended."""
+    """Each step in a new process: Resolve renders only after the building session has ended. A take that needs review
+    does not stop the build; the run finishes and ends with that status."""
     opts = []
     if a.lut:
         opts += ["--lut", a.lut]
@@ -69,14 +77,20 @@ def full(ep, a):
                                ep.release, *extra], cwd=str(root),
                               check=False).returncode
 
+    review = False
     for cmd, extra in (("stems", ()), ("build", opts)):
         code = step(cmd, extra)
-        if code:
+        if cmd == "stems" and code == NEEDS_REVIEW:
+            review = True
+        elif code:
             return code
     for _ in range(RENDER_TRIES):
         code = step("render")
         if code != RENDER_REFUSED:
             break
+    if review and not code:
+        print(f"full: {review_note(ep)}", file=sys.stderr)
+        return NEEDS_REVIEW
     return code
 
 
@@ -101,7 +115,11 @@ def main(argv=None):
     ok = True
     if a.cmd == "stems":
         from .stems import stems
-        ok = stems(ep)["pass"]
+        rep = stems(ep)
+        if rep["status"] == "needs review":
+            print(f"stems: {review_note(ep)}", file=sys.stderr)
+            sys.exit(NEEDS_REVIEW)
+        ok = rep["pass"]
     elif a.cmd == "simulate":
         from .stems import simulate
         ok = simulate(ep, a.drp)["pass"]

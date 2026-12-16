@@ -39,7 +39,8 @@ flowchart LR
   F --> G[Render in Resolve and<br>null against the master]
 ```
 
-- **It refuses bad input.** A master that does not match its own records, or a stem that does not come from its take, stops the build.
+- **It stops on a bad master.** A master that does not match its own records stops the build.
+- **It flags a doubtful take for a person.** If a line in the dialogue stem does not match its take, the build carries on, but the result is `needs review` with the shot named, not a pass. If no line matches, it stops. A line played through a filter, such as a phone voice, is not checked against its take.
 - **It checks the saved file, not the screen.** The exported `.drp` project file is opened and read: track names, clip order, frame positions, muted tracks and stray effects.
 - **It does not overwrite your work.** A project name that is taken gets a number.
 
@@ -91,6 +92,8 @@ python -m episode_builder full sample/demo
 | `readback FOLDER` | Re-check the exported project file | No |
 | `simulate FOLDER` | Sum a project file's enabled audio and null it against the master | No |
 | `inspect FILE.drp` | Print a project file's timelines and tracks | No |
+
+`stems` and `full` exit with status 0 for a pass, 4 for `needs review`, and another number if something failed. The details are in `outputs/reports/build-report.json`.
 
 An episode folder holds:
 
