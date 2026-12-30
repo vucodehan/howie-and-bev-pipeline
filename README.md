@@ -113,6 +113,8 @@ If Resolve is installed somewhere else, set `RESOLVE_EXE`, `RESOLVE_SCRIPT_API` 
 
 The full pipeline runs from a script to a finished episode: writing, character and set stills, video takes with voices, the cut and the mix, then this builder. The earlier stages are run by AI agents that follow written runbooks and make judgment calls, using Grok image and video generation, so they are not part of this package. This is the last stage: the deterministic one that anyone can clone and run.
 
+The full end-to-end TV Show / Movie Maker pipeline is private — reach out via LinkedIn or [hanvu.si](https://hanvu.si) for live demos or commercial inquiries.
+
 ## How it was built
 
 Built by directing AI coding agents. I set the design and the acceptance bar; the agents wrote the code.
